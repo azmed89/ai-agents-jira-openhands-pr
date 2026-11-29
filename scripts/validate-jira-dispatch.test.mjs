@@ -42,6 +42,21 @@ test("prints only the normalized Jira issue key for a valid dispatch", (t) => {
   assert.equal(result.stderr, "");
 });
 
+test("accepts the MIT-8 n8n smoke-test dispatch and prints only its issue key", (t) => {
+  const { path } = fixture(t, JSON.stringify({
+    event_type: "jira-ai-task",
+    client_payload: {
+      ticket: "MIT-8",
+      summary: "First OpenHands n8n test",
+      criteria: "First test",
+    },
+  }));
+  const result = run(path);
+  assert.equal(result.status, 0);
+  assert.equal(result.stdout, "MIT-8\n");
+  assert.equal(result.stderr, "");
+});
+
 test("requires exactly one path", (t) => {
   const { path } = fixture(t, JSON.stringify(dispatch));
   assertRejected(run(), /Usage:/);
