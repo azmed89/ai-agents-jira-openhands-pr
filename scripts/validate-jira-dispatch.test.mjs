@@ -57,6 +57,21 @@ test("accepts the MIT-8 n8n smoke-test dispatch and prints only its issue key", 
   assert.equal(result.stderr, "");
 });
 
+test("accepts the MIT-9 n8n smoke-test dispatch and prints only its issue key", (t) => {
+  const { path } = fixture(t, JSON.stringify({
+    event_type: "jira-ai-task",
+    client_payload: {
+      ticket: "MIT-9",
+      summary: "Second OpenHands n8n test",
+      criteria: "Second OpenHands n8n test",
+    },
+  }));
+  const result = run(path);
+  assert.equal(result.status, 0);
+  assert.equal(result.stdout, "MIT-9\n");
+  assert.equal(result.stderr, "");
+});
+
 test("requires exactly one path", (t) => {
   const { path } = fixture(t, JSON.stringify(dispatch));
   assertRejected(run(), /Usage:/);
