@@ -42,6 +42,66 @@ test("prints only the normalized Jira issue key for a valid dispatch", (t) => {
   assert.equal(result.stderr, "");
 });
 
+test("accepts the MIT-9 n8n smoke-test dispatch and prints only its issue key", (t) => {
+  const { path } = fixture(t, JSON.stringify({
+    event_type: "jira-ai-task",
+    client_payload: {
+      ticket: "MIT-9",
+      summary: "Second OpenHands n8n test",
+      criteria: "Second OpenHands n8n test",
+    },
+  }));
+  const result = run(path);
+  assert.equal(result.status, 0);
+  assert.equal(result.stdout, "MIT-9\n");
+  assert.equal(result.stderr, "");
+});
+
+test("accepts the MIT-10 n8n smoke-test dispatch and prints only its issue key", (t) => {
+  const { path } = fixture(t, JSON.stringify({
+    event_type: "jira-ai-task",
+    client_payload: {
+      ticket: "MIT-10",
+      summary: "Third OpenHands n8n test",
+      criteria: "Third OpenHands n8n test",
+    },
+  }));
+  const result = run(path);
+  assert.equal(result.status, 0);
+  assert.equal(result.stdout, "MIT-10\n");
+  assert.equal(result.stderr, "");
+});
+
+test("accepts the MIT-11 n8n smoke-test dispatch and prints only its issue key", (t) => {
+  const { path } = fixture(t, JSON.stringify({
+    event_type: "jira-ai-task",
+    client_payload: {
+      ticket: "MIT-11",
+      summary: "MIT-11 Forth OpenHands n8n test",
+      criteria: "MIT-11 Forth OpenHands n8n test",
+    },
+  }));
+  const result = run(path);
+  assert.equal(result.status, 0);
+  assert.equal(result.stdout, "MIT-11\n");
+  assert.equal(result.stderr, "");
+});
+
+test("prints only the MIT-13 issue key for the Jira dispatch", (t) => {
+  const { path } = fixture(t, JSON.stringify({
+    event_type: "jira-ai-task",
+    client_payload: {
+      ticket: "MIT-13",
+      summary: "Add a local Jira dispatch payload validator",
+      criteria: "Validate a local dispatch file and print only its Jira issue key.",
+    },
+  }));
+  const result = run(path);
+  assert.equal(result.status, 0);
+  assert.equal(result.stdout, "MIT-13\n");
+  assert.equal(result.stderr, "");
+});
+
 test("requires exactly one path", (t) => {
   const { path } = fixture(t, JSON.stringify(dispatch));
   assertRejected(run(), /Usage:/);
@@ -59,8 +119,13 @@ test("rejects malformed JSON without echoing it", (t) => {
   assertRejected(run(path), /JSON/);
 });
 
-test("rejects the wrong event type and non-object JSON", (t) => {
-  for (const event of [{ ...dispatch, event_type: marker }, null, []]) {
+test("rejects missing or wrong event types and non-object JSON", (t) => {
+  for (const event of [
+    { client_payload: dispatch.client_payload },
+    { ...dispatch, event_type: marker },
+    null,
+    [],
+  ]) {
     const { path } = fixture(t, JSON.stringify(event));
     assertRejected(run(path), /jira-ai-task/);
   }
