@@ -9,3 +9,5 @@ A synthetic dispatch payload uses this shape.
 ```
 
 Run the baseline suite with `node --test .github/jira-agent/task.test.mjs`.
+
+This change was made by the Jira-triggered Codex workflow.
