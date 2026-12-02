@@ -1,0 +1,15 @@
+# Local configuration and secrets
+/.env
+/.env.*
+!/.env.example
+/n8n/.env
+/n8n/.env.*
+!/n8n/.env.example
+/openhands/.env
+/openhands/.env.*
+!/openhands/.env.example
+
+# Agent workspaces are mounted into the OpenHands container
+/openhands/projects/*
+!/openhands/projects/.gitkeep
+/plans/*

@@ -1,0 +1,331 @@
+{
+  "id": "route1CanvasSmoke",
+  "name": "Route 1 - Canvas integration smoke test",
+  "active": false,
+  "nodes": [
+    {
+      "id": "jira-webhook",
+      "name": "Jira webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "route1-canvas-smoke",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "route1-canvas-smoke",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "route1JiraKey",
+          "name": "Route 1 Jira webhook secret"
+        }
+      }
+    },
+    {
+      "id": "prepare",
+      "name": "Validate and prepare",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "\nconst id = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {\n  const r = Math.random() * 16 | 0;\n  return (c === 'x' ? r : (r & 3 | 8)).toString(16);\n});\nreturn [{json:{ticket:'SMOKE-2',conversation_id:id,branch:'agent/SMOKE-2',status:'reserved',prompt:\"Run the terminal command printf 'n8n-route1-ok\\\\n' and report the output. Do not modify files.\"}}];\n"
+      }
+    },
+    {
+      "id": "check",
+      "name": "Only new tickets",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "rowNotExists",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "route1_runs"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "ticket",
+              "condition": "eq",
+              "keyValue": "={{ $json.ticket }}"
+            }
+          ]
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "reserve",
+      "name": "Reserve ticket",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "route1_runs"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ticket": "={{ $json.ticket }}",
+            "conversation_id": "={{ $json.conversation_id }}",
+            "branch": "={{ $json.branch }}",
+            "status": "reserved"
+          }
+        }
+      }
+    },
+    {
+      "id": "launch",
+      "name": "Start OpenHands",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://route1-agent-canvas:8000/api/conversations",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({conversation_id: $('Validate and prepare').first().json.conversation_id, workspace:{kind:'LocalWorkspace',working_dir:'/projects'}, agent_profile_id:'8012c775-52ea-49e2-95cd-801e01ab60c2',initial_message:{content:[{text:$('Validate and prepare').first().json.prompt}],run:true} }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "route1CanvasKey",
+          "name": "Route 1 Canvas session"
+        }
+      }
+    },
+    {
+      "id": "respond",
+      "name": "Respond accepted",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ticket:$('Validate and prepare').first().json.ticket, conversation_id:$('Validate and prepare').first().json.conversation_id}) }}",
+        "options": {
+          "responseCode": 202
+        }
+      }
+    },
+    {
+      "id": "is-new",
+      "name": "Is new ticket",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        550,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "new-ticket",
+              "leftValue": "={{ $json.ticket || \"\" }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "duplicate",
+      "name": "Respond duplicate",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        770,
+        220
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({status: \"already_received\", ticket: $(\"Validate and prepare\").first().json.ticket}) }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "profiles",
+      "name": "Get agent profiles",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        300,
+        -200
+      ],
+      "parameters": {
+        "url": "http://route1-agent-canvas:8000/api/agent-profiles",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "route1CanvasKey",
+          "name": "Route 1 Canvas session"
+        }
+      }
+    },
+    {
+      "id": "profile-check",
+      "name": "Check agent profile",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        400,
+        -200
+      ],
+      "parameters": {
+        "jsCode": "const profile = ($json.profiles || []).find(p => p.id === '8012c775-52ea-49e2-95cd-801e01ab60c2');\nif (!profile || profile.agent_kind !== 'openhands' || profile.llm_profile_ref !== 'gpt-6.2-sol') throw new Error('Codex subscription profile is not selected');\nreturn [{json:$('Validate and prepare').first().json}];"
+      }
+    }
+  ],
+  "connections": {
+    "Jira webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate and prepare",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate and prepare": {
+      "main": [
+        [
+          {
+            "node": "Get agent profiles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Only new tickets": {
+      "main": [
+        [
+          {
+            "node": "Is new ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reserve ticket": {
+      "main": [
+        [
+          {
+            "node": "Start OpenHands",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start OpenHands": {
+      "main": [
+        [
+          {
+            "node": "Respond accepted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is new ticket": {
+      "main": [
+        [
+          {
+            "node": "Reserve ticket",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond duplicate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get agent profiles": {
+      "main": [
+        [
+          {
+            "node": "Check agent profile",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check agent profile": {
+      "main": [
+        [
+          {
+            "node": "Only new tickets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

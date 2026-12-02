@@ -1,0 +1,22 @@
+services:
+  openhands:
+    image: ghcr.io/openhands/agent-canvas:latest
+    container_name: route1-agent-canvas
+    restart: unless-stopped
+    labels:
+      devops-agent-route: openhands-compose
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      AGENT_CANVAS_ALLOW_LAN_SESSION_KEY: "true"
+      AGENT_CANVAS_DISABLE_TELEMETRY: "true"
+      GITHUB_REPOSITORY: ${GITHUB_REPOSITORY:?Set GITHUB_REPOSITORY in the root .env}
+      GH_TOKEN: ${GH_TOKEN:?Run .\openhands\Start-Stack.ps1 to initialize the root .env}
+    volumes:
+      - openhands_data:/home/openhands/.openhands
+      - ./projects:/projects
+
+volumes:
+  openhands_data:
+    external: true
+    name: route1-openhands-data

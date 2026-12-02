@@ -1,0 +1,11 @@
+{
+  "id": "route2SmokeTest",
+  "name": "Route 2 webhook smoke test",
+  "nodes": [
+    {"parameters":{"httpMethod":"POST","path":"route2-smoke","responseMode":"responseNode","options":{}},"id":"1","name":"Webhook","type":"n8n-nodes-base.webhook","typeVersion":2.1,"position":[0,0],"webhookId":"route2-smoke"},
+    {"parameters":{"jsCode":"const body = $json.body;\nconst valid = body && typeof body.ticket === 'string' && /^[A-Z][A-Z0-9]*-[1-9][0-9]*$/.test(body.ticket) && typeof body.summary === 'string' && body.summary.trim().length > 0 && (body.criteria === undefined || typeof body.criteria === 'string');\nreturn [{ json: { valid: !!valid, ...(valid ? { ticket: body.ticket, summary: body.summary, criteria: body.criteria ?? '' } : { error: 'Invalid ticket payload' }) } }];"},"id":"2","name":"Validate","type":"n8n-nodes-base.code","typeVersion":2,"position":[220,0]},
+    {"parameters":{"respondWith":"json","responseBody":"={{ JSON.stringify($json) }}","options":{"responseCode":"={{ $json.valid ? 200 : 400 }}"}},"id":"3","name":"Respond","type":"n8n-nodes-base.respondToWebhook","typeVersion":1.4,"position":[440,0]}
+  ],
+  "connections":{"Webhook":{"main":[[{"node":"Validate","type":"main","index":0}]]},"Validate":{"main":[[{"node":"Respond","type":"main","index":0}]]}},
+  "settings":{"executionOrder":"v1"}
+}

@@ -1,0 +1,23 @@
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:2.35.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5678:5678"
+    env_file:
+      - ./.env
+    environment:
+      GENERIC_TIMEZONE: Africa/Sao_Tome
+      TZ: Africa/Sao_Tome
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
+      N8N_CONCURRENCY_PRODUCTION_LIMIT: "1"
+      GITHUB_REPOSITORY: ${GITHUB_REPOSITORY:?Set GITHUB_REPOSITORY in the root .env}
+      NODE_FUNCTION_ALLOW_BUILTIN: crypto
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+    volumes:
+      - n8n_data:/home/node/.n8n
+
+volumes:
+  n8n_data:
+    external: true
+    name: n8n_n8n_data

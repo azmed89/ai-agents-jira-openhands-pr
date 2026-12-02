@@ -1,0 +1,5 @@
+name: n8n
+
+include:
+  - path: ./n8n/compose.yml
+  - path: ./openhands/compose.yml
